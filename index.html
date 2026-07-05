@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Duehound — unpaid invoices, hunted politely</title>
+<meta name="description" content="Duehound watches your unpaid invoices and sends polite, escalating nudges until you're paid. Automated invoice recovery for freelancers.">
+<meta property="og:title" content="Duehound — release the hound on unpaid invoices">
+<meta property="og:description" content="Automated, polite invoice chasing for freelancers. You did the work. The hound gets you paid.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#F6F4ED">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316342A'/%3E%3Cg fill='%23C29B3C'%3E%3Ccircle cx='15' cy='13.5' r='5.5'/%3E%3Crect x='15' y='12' width='9.5' height='5.8' rx='2.9'/%3E%3Crect x='7.8' y='9.5' width='5.2' height='14.5' rx='2.6'/%3E%3C/g%3E%3Ccircle cx='22.5' cy='14.2' r='1.4' fill='%2316342A'/%3E%3Cpath d='M15.2 12.1q1.2 1.3 2.4 0' stroke='%2316342A' stroke-width='1.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F6F4ED; --card:#FFFFFF;
+    --green:#16342A; --green-2:#1E4736; --green-deep:#102820;
+    --ink:#1A1A17; --muted:#63635E; --dim:#8E8E89;
+    --ivory:#F1EEE3; --ivory-dim:rgba(241,238,227,.72);
+    --brass:#C29B3C; --brass-text:#8F6C1C; --brass-soft:rgba(194,155,60,.14);
+    --rust:#B4552D;
+    --line:rgba(26,26,23,.12); --line-strong:rgba(26,26,23,.22);
+    --line-inv:rgba(241,238,227,.18);
+    --shadow:0 1px 2px rgba(26,26,23,.05),0 10px 30px rgba(26,26,23,.08);
+    --display:'Space Grotesk',system-ui,sans-serif;
+    --body:'Inter',system-ui,sans-serif;
+    --mono:'JetBrains Mono',ui-monospace,monospace;
+    --ease:cubic-bezier(.16,1,.3,1);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{font-family:var(--body);background:var(--bg);color:var(--ink);line-height:1.68;font-size:16.5px}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+  h1,h2,h3{font-family:var(--display);line-height:1.06;letter-spacing:-.02em}
+  a{color:inherit}
+  ::selection{background:var(--brass);color:#fff}
+
+  .btn{display:inline-flex;align-items:center;gap:9px;font-family:var(--display);font-weight:600;font-size:16px;
+    padding:14px 26px;border-radius:12px;text-decoration:none;border:1px solid transparent;cursor:pointer;
+    transition:transform .18s var(--ease),box-shadow .18s var(--ease),background .15s ease}
+  .btn .arr{transition:transform .18s var(--ease)}
+  .btn:hover .arr{transform:translateX(4px)}
+  .btn:active{transform:scale(.98)}
+  .btn-primary{background:var(--green);color:var(--ivory)}
+  .btn-primary:hover{background:var(--green-2);transform:translateY(-2px);box-shadow:0 12px 28px rgba(22,52,42,.25)}
+  .btn-ghost{background:transparent;color:var(--ink);border-color:var(--line-strong)}
+  .btn-ghost:hover{background:rgba(26,26,23,.05);transform:translateY(-2px)}
+  .btn-invert{background:var(--ivory);color:var(--green)}
+  .btn-invert:hover{background:#fff;transform:translateY(-2px);box-shadow:0 12px 28px rgba(0,0,0,.28)}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-offset:3px}
+  .btn-sub{display:block;font-size:12.5px;color:var(--dim);margin-top:10px;font-family:var(--mono)}
+
+  header.site{position:sticky;top:0;z-index:10;background:rgba(246,244,237,.8);backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .nav{display:flex;justify-content:space-between;align-items:center;height:66px}
+  .logo{display:flex;align-items:center;gap:9px;font-family:var(--display);font-weight:700;font-size:19px;text-decoration:none}
+  .logo svg{border-radius:8px}
+  .nav .links{display:flex;gap:26px;align-items:center}
+  .nav a.link{text-decoration:none;font-size:14.5px;color:var(--muted)}
+  .nav a.link:hover{color:var(--ink)}
+  .nav .btn{padding:9px 18px;font-size:14px}
+
+  .hero{padding:92px 0 100px;display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12.5px;color:var(--green);
+    border:1px solid var(--line);padding:7px 15px;border-radius:999px;margin-bottom:28px;background:var(--card)}
+  .eyebrow .pulse{width:7px;height:7px;border-radius:50%;background:var(--brass);animation:pulse 2.2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+  .hero h1{font-size:clamp(42px,6vw,68px);font-weight:700}
+  .hero h1 .accent{color:var(--green);text-decoration:underline;text-decoration-color:var(--brass);
+    text-decoration-thickness:5px;text-underline-offset:9px}
+  .hero p.sub{font-size:18px;color:var(--muted);margin:26px 0 34px;max-width:32em}
+  .cta-row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+
+  .rise{opacity:0;animation:rise .9s var(--ease) forwards}
+  .r1{animation-delay:.05s}.r2{animation-delay:.15s}.r3{animation-delay:.25s}.r4{animation-delay:.35s}.r5{animation-delay:.5s}
+  @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+
+  [data-reveal]{opacity:0;transform:translateY(22px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
+  [data-reveal].in{opacity:1;transform:none}
+  [data-reveal][data-d="1"]{transition-delay:.1s}
+  [data-reveal][data-d="2"]{transition-delay:.2s}
+  [data-reveal][data-d="3"]{transition-delay:.3s}
+
+  .log{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
+  .log-head{display:flex;align-items:center;gap:10px;padding:15px 20px;border-bottom:1px solid var(--line);
+    font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+  .log-head .dot{width:8px;height:8px;border-radius:50%;background:var(--brass);animation:pulse 2.2s ease-in-out infinite}
+  .log-row{display:flex;gap:14px;padding:15px 20px;border-bottom:1px solid var(--line);
+    font-family:var(--mono);font-size:13px;align-items:baseline;
+    opacity:0;transform:translateY(8px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+  .log-row.show{opacity:1;transform:none}
+  .log-row:last-child{border-bottom:none}
+  .log-row .t{color:var(--dim);min-width:58px}
+  .log-row .s{width:7px;height:7px;border-radius:50%;background:var(--green);flex-shrink:0;align-self:center}
+  .log-row .msg{color:var(--ink)}
+  .log-row.paid{background:var(--brass-soft)}
+  .log-row.paid .s{background:var(--brass)}
+  .log-row.paid .msg,.log-row.paid .t{color:var(--brass-text);font-weight:500}
+  .log-row.paid.flash{animation:goldflash 1.4s var(--ease)}
+  @keyframes goldflash{0%{box-shadow:inset 0 0 0 999px rgba(194,155,60,.28)}100%{box-shadow:inset 0 0 0 999px rgba(194,155,60,0)}}
+  .log-row.dim .s{background:var(--dim)}
+  .log-row.dim .msg{color:var(--dim)}
+
+  section{padding:88px 0}
+  .sec-green{background:var(--green);color:var(--ivory)}
+  .sec-green h2{color:#fff}
+  .sec-green .lede{color:var(--ivory-dim)}
+  .sec-green .kicker{color:#D8B65A}
+  .kicker{font-family:var(--mono);font-size:13px;color:var(--brass-text);letter-spacing:.08em;text-transform:uppercase;margin-bottom:16px}
+  h2{font-size:clamp(30px,4vw,44px);font-weight:700;margin-bottom:18px;max-width:20em}
+  .lede{font-size:17.5px;color:var(--muted);max-width:38em}
+
+  .stuck{margin-top:36px;display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+  .stuck label{font-weight:500;font-size:15px}
+  .stuck input{font-family:var(--mono);font-size:16px;padding:12px 16px;border:1px solid var(--line-inv);
+    border-radius:10px;width:180px;background:rgba(255,255,255,.08);color:#fff}
+  .stuck input::placeholder{color:rgba(241,238,227,.4)}
+  .stuck-out{font-size:14.5px;font-family:var(--mono);color:#D8B65A;min-height:22px;max-width:34em}
+
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:48px}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px;
+    transition:transform .25s var(--ease),box-shadow .25s var(--ease)}
+  .step:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+  .step .n{font-family:var(--mono);font-size:13px;color:var(--brass-text);margin-bottom:16px;display:block}
+  .step h3{font-size:19px;margin-bottom:10px;font-weight:600}
+  .step p{font-size:15px;color:var(--muted)}
+
+  .demo-box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px;margin-top:44px;max-width:660px;box-shadow:var(--shadow)}
+  .seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:12px;padding:4px;gap:4px;margin-bottom:18px;background:var(--bg)}
+  .tone{font-family:var(--display);font-weight:600;font-size:14.5px;padding:8px 20px;border-radius:9px;
+    border:none;background:transparent;color:var(--muted);cursor:pointer;transition:background .15s ease,color .15s ease}
+  .tone[aria-pressed="true"]{background:var(--green);color:var(--ivory)}
+  .send-day{display:block;font-family:var(--mono);font-size:12.5px;color:var(--dim);margin-bottom:16px}
+  .mail{border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:22px;transition:opacity .25s ease}
+  .mail.swap{opacity:0}
+  .mail .meta{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:6px}
+  .mail .subj{font-weight:600;font-size:15.5px;margin-bottom:14px}
+  .mail .body{font-size:15px;color:var(--muted);white-space:pre-line}
+  .mail .foot{margin-top:16px;font-family:var(--mono);font-size:11.5px;color:var(--dim);
+    border-top:1px dashed var(--line);padding-top:12px}
+  .demo-note{font-size:13.5px;color:var(--dim);margin-top:16px;max-width:38em}
+
+  .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:48px}
+  .plans .plan{padding:26px}
+  @media (max-width:960px){.plans{grid-template-columns:1fr}}
+  .plan{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:30px;position:relative;
+    transition:transform .25s var(--ease),box-shadow .25s var(--ease)}
+  .plan:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+  .plan h3{font-size:21px;margin-bottom:2px;font-weight:600}
+  .price{font-family:var(--display);font-weight:700;font-size:42px;margin:12px 0 2px}
+  .price small{font-size:16px;font-weight:500;color:var(--muted)}
+  .was,.keep{font-family:var(--mono);font-size:13px;color:var(--dim);margin-bottom:16px;display:block}
+  .was{text-decoration:line-through}
+  .plan ul{list-style:none;margin:14px 0 26px}
+  .plan li{padding-left:24px;position:relative;margin-bottom:11px;font-size:15px;color:var(--muted)}
+  .plan li::before{content:"→";position:absolute;left:0;color:var(--brass-text);font-family:var(--mono)}
+  .plan.featured{background:var(--green);border-color:var(--green);color:var(--ivory)}
+  .plan.featured h3,.plan.featured .price{color:#fff}
+  .plan.featured .price small{color:var(--ivory-dim)}
+  .plan.featured .was{color:rgba(241,238,227,.55)}
+  .plan.featured li{color:var(--ivory-dim)}
+  .plan.featured li::before{color:#D8B65A}
+  .plan.featured .btn-sub{color:rgba(241,238,227,.6)}
+  .plan .badge{position:absolute;top:-13px;left:26px;background:var(--brass);color:#231A05;
+    font-family:var(--mono);font-size:11.5px;font-weight:500;padding:5px 13px;border-radius:999px}
+
+  .founder{display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:start;max-width:780px;
+    background:var(--card);border:1px solid var(--line);border-radius:18px;padding:30px;margin-top:40px;box-shadow:var(--shadow)}
+  .founder .avatar{width:64px;height:64px;border-radius:14px;background:var(--brass-soft);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:700;font-size:22px;color:var(--brass-text)}
+  .founder p{font-size:15.5px;color:var(--muted);margin-bottom:12px}
+  .founder p strong{color:var(--ink)}
+  .honesty{font-family:var(--mono);font-size:13px;color:var(--dim);margin-top:20px;max-width:52em}
+
+  .faq{max-width:780px;margin-top:40px}
+  details{border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:12px;transition:box-shadow .2s ease}
+  details:hover{box-shadow:var(--shadow)}
+  summary{font-family:var(--display);font-weight:600;font-size:16.5px;padding:19px 22px;cursor:pointer;
+    list-style:none;display:flex;justify-content:space-between;align-items:center}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";font-size:20px;font-weight:400;color:var(--brass-text)}
+  details[open] summary::after{content:"–"}
+  details .a{padding:0 22px 20px;font-size:15px;color:var(--muted)}
+
+  .final{padding:104px 0;text-align:center}
+  .final h2{margin:0 auto 16px;max-width:16em}
+  .final .lede{margin:0 auto 38px}
+  .waitlist{margin-top:38px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .waitlist input{font-family:var(--body);font-size:15.5px;padding:13px 18px;border:1px solid var(--line-inv);
+    border-radius:12px;width:290px;background:rgba(255,255,255,.08);color:#fff}
+  .waitlist input::placeholder{color:rgba(241,238,227,.45)}
+  .wl-note{font-family:var(--mono);font-size:12px;color:rgba(241,238,227,.55);margin-top:14px}
+  .waitlist.wl-light{margin-top:34px;justify-content:flex-start}
+  .waitlist.wl-light input{background:#fff;color:var(--ink);border-color:var(--line-strong)}
+  .waitlist.wl-light input::placeholder{color:var(--dim)}
+  .wl-err{flex-basis:100%;font-family:var(--mono);font-size:12.5px;color:var(--rust)}
+  .spin{width:15px;height:15px;border-radius:50%;border:2px solid currentColor;border-top-color:transparent;
+    display:inline-block;animation:spin .7s linear infinite;vertical-align:-3px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  footer{border-top:1px solid var(--line);padding:32px 0;font-size:13.5px;color:var(--dim)}
+  footer .row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px}
+  footer a{text-decoration:none;color:var(--muted)}
+  footer a:hover{color:var(--ink)}
+
+  @media (max-width:880px){
+    .hero{grid-template-columns:1fr;padding:56px 0 64px;gap:44px}
+    .steps{grid-template-columns:1fr}
+    .founder{grid-template-columns:1fr}
+    section{padding:66px 0}
+    .nav .links a.link{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .rise{animation:none;opacity:1}
+    [data-reveal]{opacity:1;transform:none;transition:none}
+    .log-row{opacity:1;transform:none;transition:none}
+    .pulse,.log-head .dot{animation:none}
+    .btn,.step,.plan{transition:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap nav">
+    <a class="logo" href="#top" aria-label="Duehound home">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#16342A"/><g fill="#C29B3C"><circle cx="15" cy="13.5" r="5.5"/><rect x="15" y="12" width="9.5" height="5.8" rx="2.9"/><rect x="7.8" y="9.5" width="5.2" height="14.5" rx="2.6"/></g><circle cx="22.5" cy="14.2" r="1.4" fill="#16342A"/><path d="M15.2 12.1q1.2 1.3 2.4 0" stroke="#16342A" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>
+      Duehound
+    </a>
+    <nav class="links">
+      <a class="link" href="#demo">Demo</a>
+      <a class="link" href="#pricing">Pricing</a>
+      <a class="btn btn-primary js-join" href="#join">Get early access</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap hero">
+    <div>
+      <span class="eyebrow rise r1"><span class="pulse"></span>invoice recovery, automated</span>
+      <h1 class="rise r2">Stop chasing invoices. <span class="accent">Release the hound.</span></h1>
+      <p class="sub rise r3">Duehound watches your unpaid invoices and sends polite, escalating nudges — written in your voice, sent on time, until the money lands. You never write another awkward reminder.</p>
+      <form class="waitlist wl-light rise r4">
+        <input type="email" required placeholder="you@example.com" aria-label="Email address">
+        <button class="btn btn-primary" type="submit">Get early access <span class="arr">→</span></button>
+      </form>
+      <span class="btn-sub rise r4">free to join · no card, no spam · <a href="#demo" style="color:var(--brass-text)">see a sample nudge</a></span>
+    </div>
+    <div class="log rise r5" role="img" aria-label="Duehound activity log showing an invoice being nudged and then paid">
+      <div class="log-head"><span class="dot"></span>Duehound · watching 4 invoices</div>
+      <div class="log-row"><span class="t">Jun 28</span><span class="s"></span><span class="msg">INV-142 · $1,200 · due date passed</span></div>
+      <div class="log-row"><span class="t">Jul 01</span><span class="s"></span><span class="msg">nudge 1 sent · gentle · approved by you</span></div>
+      <div class="log-row"><span class="t">Jul 08</span><span class="s"></span><span class="msg">nudge 2 sent · firm · payment link attached</span></div>
+      <div class="log-row paid"><span class="t">Jul 09</span><span class="s"></span><span class="msg">INV-142 · PAID · $1,200 came home</span></div>
+      <div class="log-row dim"><span class="t">—</span><span class="s"></span><span class="msg">INV-155 · watching · due in 3 days</span></div>
+    </div>
+  </div>
+
+  <section class="sec-green">
+    <div class="wrap">
+      <div class="kicker" data-reveal>The problem</div>
+      <h2 data-reveal>The politest way to lose money is silence.</h2>
+      <p class="lede" data-reveal data-d="1">Late invoices don't get paid by waiting. Every week one sits unpaid, you either swallow the loss or finally send the email you've been dreading — apologetic, awkward, too late. Duehound exists so that email is never yours to write.</p>
+      <div class="stuck" data-reveal data-d="2">
+        <label for="stuck-in">Stuck in your unpaid invoices right now:</label>
+        <input id="stuck-in" type="number" inputmode="numeric" min="0" placeholder="$ 2400">
+        <div class="stuck-out" id="stuck-out" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="kicker" data-reveal>How it works</div>
+      <h2 data-reveal>You do the work. The hound does the awkward part.</h2>
+      <div class="steps">
+        <div class="step" data-reveal>
+          <span class="n">01</span>
+          <h3>Point it at your invoices</h3>
+          <p>Forward invoices to your Duehound address or import a CSV — no migration, no new accounting system. Stripe and Razorpay payment links attach automatically.</p>
+        </div>
+        <div class="step" data-reveal data-d="1">
+          <span class="n">02</span>
+          <h3>It watches the due dates</h3>
+          <p>Silent while things are on time. You set the rules: tone, timing, frequency caps, and approval mode — every nudge waits for your OK until you trust it fully.</p>
+        </div>
+        <div class="step" data-reveal data-d="2">
+          <span class="n">03</span>
+          <h3>Polite. Then firm. Then paid.</h3>
+          <p>Escalating nudges written in your voice. Replies land in your inbox, and it stands down the second money arrives — then shows you exactly what came home.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="demo" style="padding-top:0">
+    <div class="wrap">
+      <div class="kicker" data-reveal>Live preview</div>
+      <h2 data-reveal>Same invoice. Three settings.</h2>
+      <p class="lede" data-reveal data-d="1">This is what your client actually receives — nothing robotic, nothing rude.</p>
+      <div class="demo-box" data-reveal data-d="2">
+        <div class="seg" role="group" aria-label="Choose nudge tone">
+          <button class="tone" data-tone="gentle" aria-pressed="true">Gentle</button>
+          <button class="tone" data-tone="firm" aria-pressed="false">Firm</button>
+          <button class="tone" data-tone="final" aria-pressed="false">Final</button>
+        </div>
+        <span class="send-day" id="send-day">sends on day 3 overdue</span>
+        <div class="mail" id="mail-card">
+          <div class="meta">from: you@yourstudio.com · to: priya@client.com</div>
+          <div class="subj" id="mail-subj">Invoice #142 — quick nudge</div>
+          <div class="body" id="mail-body">Hi Priya — hope the week's going well. Quick note that invoice #142 ($1,200, due June 28) is still open. No rush if it's already moving — the payment link is below in case it slipped through.
+
+Thanks again for the smooth project!
+— Alex</div>
+          <div class="foot">drafted by duehound from your invoice + thread · approved by you · replies go straight to your inbox</div>
+        </div>
+        <p class="demo-note">The real product drafts from your actual invoice and conversation context, in your tone. Nothing sends without your approval until you choose otherwise.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing" style="padding-top:0">
+    <div class="wrap">
+      <div class="kicker" data-reveal>Planned pricing</div>
+      <h2 data-reveal>Free to keep watch. Founding price to automate.</h2>
+      <p class="lede" data-reveal data-d="1">Nothing is for sale yet — we're in early access. Join the waitlist now and you'll lock the founding rate when payments open.</p>
+      <div class="plans">
+        <div class="plan" data-reveal>
+          <h3>Free</h3>
+          <div class="price">$0</div>
+          <span class="keep">Try Duehound manually</span>
+          <ul>
+            <li>Unlimited clients and invoices</li>
+            <li>One-tap manual nudges with smart templates</li>
+            <li>Client timeline — every invoice, nudge, and reply</li>
+            <li>You press send</li>
+          </ul>
+          <a class="btn btn-ghost js-join" href="#join">Join the waitlist</a>
+        </div>
+        <div class="plan" data-reveal data-d="1">
+          <h3>Pro</h3>
+          <div class="price">$12<small>/month</small></div>
+          <span class="keep">Launch pricing · $144/yr paid monthly</span>
+          <ul>
+            <li>Automatic escalating sequences — gentle to firm to final</li>
+            <li>Nudges drafted in your voice, smart send timing</li>
+            <li>Approval mode until you trust it fully</li>
+            <li>"Money came home" recovery report</li>
+          </ul>
+          <a class="btn btn-ghost js-join" href="#join">Join the waitlist</a>
+        </div>
+        <div class="plan featured" data-reveal data-d="2">
+          <span class="badge">EARLY-ACCESS RATE</span>
+          <h3>Founding</h3>
+          <div class="price">$79<small>/year</small></div>
+          <span class="was">$99/yr after launch</span>
+          <span class="keep">Everything in Pro · $6.58/month · locked for life</span>
+          <ul>
+            <li>Your price never increases — ever, even as features ship</li>
+            <li>45% less than paying monthly, $20/yr under launch price</li>
+            <li>First into the private beta</li>
+            <li>Founding badge + a real say in the roadmap</li>
+          </ul>
+          <a class="btn btn-invert js-join" href="#join">Get early access <span class="arr">→</span></a>
+          <span class="btn-sub">no payment today — waitlist members lock this rate at launch</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding-top:0">
+    <div class="wrap">
+      <div class="kicker" data-reveal>From the founder</div>
+      <h2 data-reveal>No fake testimonials on this page.</h2>
+      <div class="founder" data-reveal data-d="1">
+        <div class="avatar" aria-hidden="true">A</div>
+        <div>
+          <p><strong>Abhinay here — I'm building Duehound solo.</strong></p>
+          <p>Every freelancer I know has the same folder: finished work, sent invoice, silence. The follow-up email sits half-written for weeks because it feels rude to ask for your own money — and eventually the invoice just gets written off. That email you keep not sending is the entire reason this product exists.</p>
+          <p>There are no users yet, so there are no testimonials — anyone showing you glowing quotes at this stage is making them up. What I can offer is the founding rate above (locked for early-access members), progress emails you can hold me to, and my email: <a href="mailto:abhinayyendoti@gmail.com" style="color:var(--brass-text)">abhinayyendoti@gmail.com</a>. Reply and a human answers.</p>
+        </div>
+      </div>
+      <p class="honesty" data-reveal data-d="2">// this waitlist exists to prove real freelancers want this before I spend months building. if too few join, I'll say so publicly and move on — your inbox stays quiet either way.</p>
+    </div>
+  </section>
+
+  <section style="padding-top:0">
+    <div class="wrap">
+      <div class="kicker" data-reveal>Fair questions</div>
+      <h2 data-reveal>The things you should ask.</h2>
+      <div class="faq" data-reveal data-d="1">
+        <details>
+          <summary>Won't this annoy my clients?</summary>
+          <div class="a">That fear is the product's whole design brief. You control tone, timing, and frequency caps; every nudge starts in approval mode so nothing sends without you; the hound stands down instantly when payment lands or a client replies. One polite, well-timed reminder reads as professionalism — it's the resentful reminder sent three weeks too late that damages relationships.</div>
+        </details>
+        <details>
+          <summary>What does it connect to at launch?</summary>
+          <div class="a">Launch scope, honestly: forward invoices by email or import CSV, attach Stripe or Razorpay payment links, nudges sent from your address via approved drafts. Deeper integrations (FreshBooks, Wave, native Gmail) come after — founding members vote on the order.</div>
+        </details>
+        <details>
+          <summary>What am I committing to by joining?</summary>
+          <div class="a">Nothing. No card, no payment, no obligation — just your email. You'll get build updates roughly every two weeks and an invite when early access opens. Unsubscribe in one tap, and joining now is what locks the founding rate for you at launch.</div>
+        </details>
+        <details>
+          <summary>When does it launch?</summary>
+          <div class="a">Private beta for early-access members first — target October 2026. You'll get progress emails roughly every two weeks; silence would be a red flag, so hold me to it.</div>
+        </details>
+        <details>
+          <summary>Why trust a brand-new tool with client emails?</summary>
+          <div class="a">Because it earns trust in stages: approval mode by default, your address and your words, an activity log of every send, and export-everything-anytime. You can keep it on the tightest settings forever if you like — it still beats chasing by hand.</div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="final sec-green" id="join">
+    <div class="wrap">
+      <h2 data-reveal>You did the work. Let the hound bring the money home.</h2>
+      <p class="lede" data-reveal data-d="1" style="margin-left:auto;margin-right:auto">Early access opens in small batches — enough to prove it, few enough to support properly. Joining now locks the founding rate for you at launch.</p>
+      <form class="waitlist" id="waitlist-form" data-reveal data-d="2">
+        <label for="wl-email" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Email address</label>
+        <input id="wl-email" type="email" required placeholder="you@example.com">
+        <button class="btn btn-invert" type="submit">Get early access <span class="arr">→</span></button>
+      </form>
+      <p class="wl-note">no card, no spam, no daily drips — build updates every couple of weeks, unsubscribe in one tap</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap row">
+    <span>© 2026 Duehound</span>
+    <span><a href="mailto:abhinayyendoti@gmail.com">abhinayyendoti@gmail.com</a></span>
+  </div>
+</footer>
+
+<script>
+const SUPABASE_URL = "https://ysmwnrfgwejtzjkfitdr.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlzbXducmZnd2VqdHpqa2ZpdGRyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyNTgyNDYsImV4cCI6MjA5ODgzNDI0Nn0.LcI1-Iq_RChHExSFdY9DjaeBb2dQrGS7aoMaLrPqkxw";
+
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* validation phase: every CTA leads to the waitlist — no payment flow on this page */
+document.querySelectorAll('.js-join').forEach(a => {
+  a.addEventListener('click', () => {
+    setTimeout(() => {
+      const inp = document.querySelector('#join input[type="email"]');
+      if (inp) inp.focus({ preventScroll: true });
+    }, reduced ? 0 : 600);
+  });
+});
+
+const io = new IntersectionObserver(entries => {
+  entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
+}, { threshold: 0.15 });
+document.querySelectorAll('[data-reveal]').forEach(el => io.observe(el));
+
+const rows = Array.from(document.querySelectorAll('.log-row'));
+function playLog() {
+  rows.forEach(r => r.classList.remove('show', 'flash'));
+  rows.forEach((r, i) => {
+    setTimeout(() => {
+      r.classList.add('show');
+      if (r.classList.contains('paid')) r.classList.add('flash');
+    }, 600 + i * 950);
+  });
+}
+if (reduced) { rows.forEach(r => r.classList.add('show')); }
+else { playLog(); setInterval(playLog, 600 + rows.length * 950 + 4500); }
+
+const stuckIn = document.getElementById('stuck-in');
+const stuckOut = document.getElementById('stuck-out');
+stuckIn.addEventListener('input', () => {
+  const v = parseFloat(stuckIn.value);
+  if (!v || v <= 0) { stuckOut.textContent = ''; return; }
+  const recovered = v * 0.10;
+  const x = recovered / 79;
+  stuckOut.textContent = x >= 1
+    ? '> recover even 10% ($' + Math.round(recovered).toLocaleString() + ') and founding pays for itself ' + (x >= 10 ? Math.round(x) : x.toFixed(1)) + 'x'
+    : '> founding is $79/yr — one saved invoice usually covers it';
+});
+
+const MAILS = {
+  gentle: { day: 'sends on day 3 overdue', subj: 'Invoice #142 — quick nudge',
+    body: "Hi Priya — hope the week's going well. Quick note that invoice #142 ($1,200, due June 28) is still open. No rush if it's already moving — the payment link is below in case it slipped through.\n\nThanks again for the smooth project!\n— Alex" },
+  firm: { day: 'sends on day 10 overdue', subj: 'Invoice #142 — now 10 days past due',
+    body: "Hi Priya — following up on invoice #142 ($1,200), now 10 days past due. Could you let me know when payment will go out this week? The link is below to make it easy.\n\nThanks,\n— Alex" },
+  final: { day: 'sends on day 21 overdue', subj: 'Invoice #142 — settling this week',
+    body: "Hi Priya — invoice #142 ($1,200) is now 21 days overdue. Per our agreement I'll need to pause the current work and apply the late fee from Friday if it isn't settled by then.\n\nThe payment link is below — and if something is blocking this on your end, reply and we'll sort it out.\n— Alex" }
+};
+const mailCard = document.getElementById('mail-card');
+document.querySelectorAll('.tone').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tone').forEach(b => b.setAttribute('aria-pressed', 'false'));
+    btn.setAttribute('aria-pressed', 'true');
+    const m = MAILS[btn.dataset.tone];
+    const apply = () => {
+      document.getElementById('send-day').textContent = m.day;
+      document.getElementById('mail-subj').textContent = m.subj;
+      document.getElementById('mail-body').textContent = m.body;
+      mailCard.classList.remove('swap');
+    };
+    if (reduced) { apply(); return; }
+    mailCard.classList.add('swap');
+    setTimeout(apply, 220);
+  });
+});
+
+document.querySelectorAll('form.waitlist').forEach(form => {
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const email = form.querySelector('input[type="email"]').value.trim();
+    const btn = form.querySelector('button');
+    btn.disabled = true;
+    const btnLabel = btn.innerHTML;
+    btn.innerHTML = reduced ? 'Adding you…' : '<span class="spin" role="status" aria-label="Adding you"></span>';
+    try {
+      const res = await fetch(SUPABASE_URL + '/functions/v1/subscribe', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + SUPABASE_ANON_KEY,
+          'apikey': SUPABASE_ANON_KEY
+        },
+        body: JSON.stringify({ email })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'request failed');
+      const color = form.classList.contains('wl-light') ? 'var(--brass-text)' : '#D8B65A';
+      form.innerHTML = '<span style="font-family:var(--mono);font-size:14px;color:' + color + '">' + (data.already
+        ? 'you\'re already on the list — next build update is on its way'
+        : 'you\'re on the early-access list — welcome aboard') + '</span>';
+    } catch (err) {
+      btn.disabled = false;
+      btn.innerHTML = btnLabel;
+      let note = form.querySelector('.wl-err');
+      if (!note) { note = document.createElement('span'); note.className = 'wl-err'; form.appendChild(note); }
+      note.textContent = 'hmm, that didn\'t go through — try again in a moment, or email abhinayyendoti@gmail.com';
+    }
+  });
+});
+</script>
+</body>
+</html>
