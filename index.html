@@ -339,7 +339,7 @@ Thanks again for the smooth project!
             <li>Client timeline — every invoice, nudge, and reply</li>
             <li>You press send</li>
           </ul>
-          <a class="btn btn-ghost js-join" href="#join">Join the waitlist</a>
+          <a class="btn btn-ghost js-join" data-plan="free" href="#join">Join the waitlist</a>
         </div>
         <div class="plan" data-reveal data-d="1">
           <h3>Pro</h3>
@@ -351,7 +351,7 @@ Thanks again for the smooth project!
             <li>Approval mode until you trust it fully</li>
             <li>"Money came home" recovery report</li>
           </ul>
-          <a class="btn btn-ghost js-join" href="#join">Join the waitlist</a>
+          <a class="btn btn-ghost js-join" data-plan="pro" href="#join">Join the waitlist</a>
         </div>
         <div class="plan featured" data-reveal data-d="2">
           <span class="badge">EARLY-ACCESS RATE</span>
@@ -365,7 +365,7 @@ Thanks again for the smooth project!
             <li>First into the private beta</li>
             <li>Founding badge + a real say in the roadmap</li>
           </ul>
-          <a class="btn btn-invert js-join" href="#join">Get early access <span class="arr">→</span></a>
+          <a class="btn btn-invert js-join" data-plan="founding" href="#join">Get early access <span class="arr">→</span></a>
           <span class="btn-sub">no payment today — waitlist members lock this rate at launch</span>
         </div>
       </div>
@@ -445,8 +445,11 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* validation phase: every CTA leads to the waitlist — no payment flow on this page */
+/* last pricing card whose CTA was clicked — sent with the signup as an interest signal */
+let interestedPlan = null;
 document.querySelectorAll('.js-join').forEach(a => {
   a.addEventListener('click', () => {
+    if (a.dataset.plan) interestedPlan = a.dataset.plan;
     setTimeout(() => {
       const inp = document.querySelector('#join input[type="email"]');
       if (inp) inp.focus({ preventScroll: true });
@@ -526,7 +529,7 @@ document.querySelectorAll('form.waitlist').forEach(form => {
           'Authorization': 'Bearer ' + SUPABASE_ANON_KEY,
           'apikey': SUPABASE_ANON_KEY
         },
-        body: JSON.stringify({ email })
+        body: JSON.stringify({ email, plan: interestedPlan })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'request failed');

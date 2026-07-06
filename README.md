@@ -14,6 +14,8 @@ Waitlist landing page for Duehound: automated, polite invoice chasing for freela
 
 The waitlist forms POST to the Supabase Edge Function `subscribe`, which validates the email, stores it in `waitlist_signups`, and sends a branded welcome email via Resend. Duplicates are treated as success. An email-send failure never loses the signup.
 
+The payload also carries a `plan` field (`free` / `pro` / `founding`, or `null`): the last pricing-card CTA the visitor clicked before signing up. It's an interest signal inferred from the click, not an explicit choice — visitors who scroll straight to the form have `plan = null`.
+
 The Supabase URL and anon key are embedded in `index.html` — the anon key is safe to expose by design (RLS blocks all direct table access).
 
 ## Deploy (Vercel)
@@ -30,4 +32,4 @@ Import this repo in Vercel — no configuration needed; it serves `index.html` a
 
 ## Viewing signups
 
-Supabase Dashboard → Table Editor → `waitlist_signups`.
+Supabase Dashboard → Table Editor → `waitlist_signups`. The `plan` column shows which pricing card each signup clicked (`free` / `pro` / `founding`, empty if they went straight to the form).
